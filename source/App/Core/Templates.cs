@@ -8,7 +8,7 @@ public sealed record Template(string Name, Layer Layer, Action<VanitySet> Option
     {
         var sheet = set.Sheet(Layer);
         Array.Clear(sheet.Pixels);
-        Array.Clear(sheet.Custom);
+        Array.Clear(sheet.Own);
         var ramps = new[] { Ramp(palette.Main), Ramp(palette.Second), Ramp(palette.Accent) };
         foreach (var (cell, startY, rows) in Art)
             for (int r = 0; r < rows.Length; r++)
@@ -266,6 +266,7 @@ public static class Templates
     private static void Legs(VanitySet s, LegStyle style)
     {
         s.LegStyle = style;
+        s.LegChoice = LegStyle.Auto;
         s.HideLegSkin = style == LegStyle.Robe;
     }
 }

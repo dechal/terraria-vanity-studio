@@ -128,6 +128,7 @@
           <DockPanel DockPanel.Dock="Top" LastChildFill="False">
             <StackPanel x:Name="LayerPanel" Orientation="Horizontal" />
             <ToggleButton x:Name="ViewButton" DockPanel.Dock="Right" Style="{StaticResource Pick}" Content="มุมมอง" Margin="0,0,0,5" />
+            <ToggleButton x:Name="AllButton" DockPanel.Dock="Right" Style="{StaticResource Pick}" Content="ดูทุกท่า" Click="OnAllPoses" ToolTip="เห็นทุกท่าของชิ้นนี้พร้อมกัน คลิกท่าไหนก็เข้าไปแก้ได้เลย (A)" />
             <ToggleButton x:Name="TemplateButton" DockPanel.Dock="Right" Style="{StaticResource Pick}" Content="เทมเพลต" />
             <Popup x:Name="ViewPopup" PlacementTarget="{Binding ElementName=ViewButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
               <Border Style="{StaticResource Float}">
@@ -154,6 +155,19 @@
           <DockPanel DockPanel.Dock="Bottom">
             <DockPanel DockPanel.Dock="Top" Margin="0,8,0,4">
               <Button x:Name="AutoButton" DockPanel.Dock="Right" Content="คืนเฟรมนี้เป็นอัตโนมัติ" Click="OnResetCell" Margin="8,0,0,0" />
+              <Button x:Name="AutoAllButton" DockPanel.Dock="Right" Content="คืนทุกเฟรมของชิ้นนี้" Click="OnResetPiece" Margin="8,0,0,0" ToolTip="ให้ทุกเฟรมที่แก้เองของชิ้นนี้กลับไปเติมอัตโนมัติจากเฟรมหลัก กดเลิกทำได้" />
+              <ToggleButton x:Name="SpreadButton" DockPanel.Dock="Right" Style="{StaticResource Pick}" Content="ส่งจุดที่แก้ไปท่าอื่น" Margin="8,0,0,0" ToolTip="แก้ครั้งเดียว แล้วใส่จุดเดียวกันให้ท่าที่คล้ายกัน" />
+              <Popup x:Name="SpreadPopup" PlacementTarget="{Binding ElementName=SpreadButton}" Placement="Top" StaysOpen="False" AllowsTransparency="True">
+                <Border Style="{StaticResource Float}" Width="460">
+                  <DockPanel>
+                    <TextBlock x:Name="SpreadHint" DockPanel.Dock="Top" Style="{StaticResource Label}" />
+                    <Button x:Name="SpreadApply" DockPanel.Dock="Bottom" Click="OnSpread" HorizontalAlignment="Right" Margin="0,8,0,0" />
+                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Focusable="False">
+                      <WrapPanel x:Name="SpreadPanel" />
+                    </ScrollViewer>
+                  </DockPanel>
+                </Border>
+              </Popup>
               <TextBlock x:Name="CellInfo" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
             </DockPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="0,2,0,0">
@@ -180,7 +194,12 @@
               </StackPanel>
             </ScrollViewer>
           </Border>
-          <ui:PixelCanvas x:Name="Canvas" Focusable="True" FocusVisualStyle="{x:Null}" />
+          <Grid>
+            <ui:PixelCanvas x:Name="Canvas" Focusable="True" FocusVisualStyle="{x:Null}" />
+            <ScrollViewer x:Name="AllView" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+              <StackPanel x:Name="AllPanel" />
+            </ScrollViewer>
+          </Grid>
         </DockPanel>
       </DockPanel>
 
@@ -233,8 +252,9 @@
               <TextBox x:Name="LegsNameBox" Text="{Binding LegsName, UpdateSourceTrigger=PropertyChanged}" />
               <TextBlock Style="{StaticResource Label}" Text="คำอธิบายไอเทม" />
               <TextBox Text="{Binding LegsTooltip, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="52" TextWrapping="Wrap" />
-              <TextBlock Style="{StaticResource Label}" Text="การขยับตอนเดิน" />
-              <ComboBox x:Name="LegBox" SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding LegStyle}" SelectionChanged="OnOption" />
+              <TextBlock Style="{StaticResource Label}" Text="ชนิดของชิ้นนี้" />
+              <WrapPanel x:Name="LegPanel" />
+              <TextBlock x:Name="LegFound" Style="{StaticResource Label}" />
               <CheckBox Content="ซ่อนผิวขา" IsChecked="{Binding HideLegSkin}" Click="OnOption" Margin="0,10,0,4" />
             </StackPanel>
           </Border>

@@ -1,12 +1,15 @@
 namespace VanityStudio.Core;
 
-public enum LegStyle { Pants, Skirt, Robe }
+public enum LegStyle { Pants, Skirt, Robe, Auto }
 
 public sealed class Poser
 {
     private const int W = Sheet.CellW;
     private const int H = Sheet.CellH;
-    private const int SkirtRows = 4;
+    private const int JumpTop = 21;
+    private const int GloveRow = 20;
+    private const double MaxEditShare = 0.5;
+    private const double GloveShade = -0.08;
 
     private static readonly Cell ArmMaster = new(2, 0);
 
@@ -23,6 +26,16 @@ public sealed class Poser
         [new(5, 1)] = (5.5, 12, 0, 1),
         [new(6, 1)] = (6.5, 12, 0, 1),
         [new(2, 3)] = (13.5, 17, 0, -1),
+    };
+
+    private static readonly Dictionary<Cell, int> BackHandHiddenFrom = new()
+    {
+        [new(2, 2)] = 21,
+        [new(3, 2)] = 19,
+        [new(4, 2)] = 21,
+        [new(3, 3)] = 19,
+        [new(5, 3)] = 17,
+        [new(6, 3)] = 18,
     };
 
     private readonly bool[][] armMask = new bool[36][];
@@ -64,21 +77,64 @@ public sealed class Poser
     public bool IsUsed(Layer layer, Cell c) =>
         layer != Layer.Body || c.Col < 2 || ArmSleeve(c).Any(b => b) || ArmHand(c).Any(b => b);
 
-    public void Derive(Sheet sheet, LegStyle legStyle)
+    public LegShape ShapeOf(VanitySet set)
     {
-        for (int row = 0; row < sheet.Rows; row++)
-            for (int col = 0; col < sheet.Cols; col++)
+        var master = set.Legs.GetCell(default);
+        var shape = set.LegChoice == LegStyle.Auto ? LegShape.Detect(master, legMask[0]) : new LegShape(set.LegStyle, LegShape.HemOrDefault(master, set.LegStyle));
+        return shape with { Bare = !set.HideLegSkin };
+    }
+
+    public void Derive(VanitySet set, Layer layer) => Derive(set.Sheet(layer), layer == Layer.Legs ? ShapeOf(set) : default);
+
+    public void Derive(Sheet sheet, LegShape legs)
+    {
+        foreach (var c in sheet.Cells())
+        {
+            if (IsMaster(sheet.Layer, c) || sheet.IsFrozen(c)) continue;
+            var (auto, own, now) = (Auto(sheet, legs, c), sheet.OwnMask(c), sheet.GetCell(c));
+            for (int i = 0; i < auto.Length; i++)
+                if (own[i]) auto[i] = now[i];
+            sheet.SetCell(c, auto);
+        }
+    }
+
+    public uint[] Auto(VanitySet set, Layer layer, Cell c) => Auto(set.Sheet(layer), layer == Layer.Legs ? ShapeOf(set) : default, c);
+
+    public void Keep(VanitySet set, Layer layer, Cell c) => Keep(set.Sheet(layer), layer == Layer.Legs ? ShapeOf(set) : default, c);
+
+    public void Keep(Sheet sheet, LegShape legs, Cell c)
+    {
+        if (IsMaster(sheet.Layer, c) || sheet.IsFrozen(c)) return;
+        sheet.SetOwn(c, Edits(sheet, legs, c));
+    }
+
+    public void Adopt(VanitySet set)
+    {
+        foreach (var layer in Enum.GetValues<Layer>())
+        {
+            var sheet = set.Sheet(layer);
+            if (sheet.IsCustom(default)) continue;
+            var legs = layer == Layer.Legs ? ShapeOf(set) : default;
+            foreach (var c in sheet.Cells().Where(c => sheet.IsCustom(c) && !IsMaster(layer, c)).ToList())
             {
-                var c = new Cell(col, row);
-                if (IsMaster(sheet.Layer, c) || sheet.IsCustom(c)) continue;
-                var master = sheet.GetCell(MasterOf(sheet.Layer, c));
-                sheet.SetCell(c, sheet.Layer switch
-                {
-                    Layer.Head => Shift(master, BodyFrames.Bob(row)),
-                    Layer.Legs => PoseLegs(master, row, legStyle),
-                    _ => col < 2 ? master : PoseArm(master, c),
-                });
+                var (edits, own) = (Edits(sheet, legs, c), sheet.OwnMask(c));
+                if (sheet.IsFrozen(c) && edits.Count(e => e) > sheet.GetCell(c).Count(p => p != 0) * MaxEditShare) continue;
+                sheet.SetOwn(c, [.. edits.Zip(own, (edit, kept) => edit && kept)]);
             }
+        }
+    }
+
+    private bool[] Edits(Sheet sheet, LegShape legs, Cell c) => [.. Auto(sheet, legs, c).Zip(sheet.GetCell(c), (auto, now) => auto != now)];
+
+    private uint[] Auto(Sheet sheet, LegShape legs, Cell c)
+    {
+        var master = sheet.GetCell(MasterOf(sheet.Layer, c));
+        return sheet.Layer switch
+        {
+            Layer.Head => Shift(master, BodyFrames.Bob(c.Row)),
+            Layer.Legs => PoseLegs(master, c.Row, legs),
+            _ => c.Col < 2 ? master : PoseArm(master, c),
+        };
     }
 
     private static uint[] Shift(uint[] src, int dy)
@@ -92,40 +148,131 @@ public sealed class Poser
         return dst;
     }
 
-    private uint[] PoseLegs(uint[] master, int frame, LegStyle style)
+    private static uint[] PoseLegs(uint[] master, int frame, LegShape shape) => shape.Style switch
+    {
+        LegStyle.Pants => PantsWalk.Pose(master, frame),
+        LegStyle.Skirt => PoseSkirt(master, frame, shape.Hem, shape.Bare),
+        _ => RobeWalk.Pose(master, frame),
+    };
+
+    private static uint[] PoseSkirt(uint[] master, int frame, int hem, bool bare)
     {
         int bob = BodyFrames.Bob(frame);
-        if (style == LegStyle.Robe) return Shift(master, bob);
-        var dst = new uint[W * H];
-        var baseMask = legMask[0];
-        var mask = legMask[frame];
-        var (srcTop, srcBottom) = Extent(baseMask);
-        var (top, bottom) = Extent(mask);
-        for (int y = top; y <= bottom; y++)
+        var below = (uint[])master.Clone();
+        Array.Clear(below, 0, (hem + 1) * W);
+        uint[] dst;
+        if (below.All(p => p == 0)) dst = new uint[W * H];
+        else if (SkirtWalk.IsSlim(master, hem)) dst = SkirtWalk.Legs(below, hem, frame);
+        else
         {
-            int sy = (int)Math.Round(srcTop + (double)(y - top) / (bottom - top) * (srcBottom - srcTop));
-            var src = Runs(baseMask, sy);
-            foreach (var (a, b) in Runs(mask, y))
-                for (int x = a; x <= b; x++)
-                    dst[y * W + x] = master[sy * W + MapSpan(x, a, b, src[0].A, src[^1].B)];
+            for (int y = hem; y > 0 && !bare; y--) Array.Copy(below, (y + 1) * W, below, y * W, W);
+            dst = PantsWalk.Pose(below, frame);
         }
-        for (int y = 0; y < srcTop + SkirtRows; y++)
-            for (int x = 0; x < W; x++)
-            {
-                int ty = y + bob;
-                if ((style == LegStyle.Pants && baseMask[y * W + x]) || master[y * W + x] == 0 || ty < 0) continue;
-                dst[ty * W + x] = master[y * W + x];
-            }
+        Array.Clear(dst, 0, (hem + bob + 1) * W);
+        for (int y = 0; y <= hem; y++)
+        {
+            var row = LegShape.Row(master, y);
+            int ty = y + bob;
+            if (row.Count == 0 || ty < 0) continue;
+            int grow = frame == BodyFrames.JumpFrame && y >= JumpTop ? 1 : 0;
+            int left = Math.Max(0, row.Left - 2 * grow), right = Math.Min(W - 1, row.Right + (y == hem ? 3 : 1) * grow);
+            for (int x = left; x <= right; x++)
+                if (master[y * W + MapSpan(x, left, right, row.Left, row.Right)] is not 0 and var px) dst[ty * W + x] = px;
+        }
         return dst;
     }
 
-    private static int MapSpan(int x, int a, int b, int sa, int sb)
+    public static int MapSpan(int x, int a, int b, int sa, int sb)
     {
         int left = x - a, right = b - x;
         return left <= right ? Math.Min(sa + left, sb) : Math.Max(sb - right, sa);
     }
 
     private uint[] PoseArm(uint[] master, Cell c)
+    {
+        var dst = RotateArm(master, c);
+        var (sleeve, hand, map) = (ArmSleeve(c), ArmHand(c), PoseMaps.Arm(c));
+        for (int i = 0; i < dst.Length; i++)
+        {
+            if (map[i] < 0) continue;
+            if (sleeve[i] && (master[map[i]] != 0 || ArmSleeve(ArmMaster)[map[i]])) dst[i] = master[map[i]];
+        }
+        FillWrist(master, dst, hand, map, IsBackArm(c) && c.Col < 7);
+        if (IsBackArm(c) && c.Col < 7)
+        {
+            CoverBackHand(master, dst, hand);
+            HideBackHand(dst, hand, c);
+            return dst;
+        }
+        if (c.Col == 7) DropShoulderTrim(dst, c, map);
+        if (!HasStray(master, ArmSleeve(ArmMaster)))
+            for (int i = 0; i < dst.Length; i++)
+                if (IsStray(dst, sleeve, i)) dst[i] = 0;
+        if (c.Row == 1 && c.Col is >= 3 and <= 6) ShadeGlove(master, dst, hand);
+        return dst;
+    }
+
+    private static void FillWrist(uint[] master, uint[] dst, bool[] hand, short[] map, bool behind)
+    {
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < dst.Length; i++)
+                if (hand[i] && dst[i] == 0 && map[i] >= 0 && Neighbours(dst, i) >= 2)
+                    dst[i] = behind && dst[i + 1] != 0 ? dst[i + 1] : master[map[i]];
+    }
+
+    private static void CoverBackHand(uint[] master, uint[] dst, bool[] hand)
+    {
+        uint glove = Enumerable.Range(GloveRow * W, W).Select(i => master[i]).FirstOrDefault(p => p != 0);
+        if (glove == 0) return;
+        for (int y = 0; y < H; y++)
+        {
+            int start = Array.IndexOf(hand, true, y * W, W);
+            if (start >= 0 && dst.AsSpan(y * W, W).IndexOfAnyExcept(0u) < 0) dst[start] = glove;
+        }
+    }
+
+    private static void HideBackHand(uint[] dst, bool[] hand, Cell c)
+    {
+        if (!BackHandHiddenFrom.TryGetValue(c, out int row)) return;
+        for (int i = row * W; i < dst.Length; i++)
+            if (hand[i]) dst[i] = 0;
+    }
+
+    private void DropShoulderTrim(uint[] dst, Cell c, short[] map)
+    {
+        var (sleeve, hand) = (ArmSleeve(c), ArmHand(c));
+        for (int i = 1; i < dst.Length; i++)
+        {
+            bool inside = sleeve[i] || hand[i], beside = i % W > 0 && sleeve[i - 1];
+            if (!inside && beside && map[i] < 0 && (i % W == W - 1 || dst[i + 1] == 0)) dst[i] = 0;
+        }
+    }
+
+    private static void ShadeGlove(uint[] master, uint[] dst, bool[] hand)
+    {
+        var glove = Enumerable.Range(GloveRow * W, W).Select(i => master[i]).Where(p => p != 0).Distinct().ToList();
+        if (glove.Count != 1) return;
+        var tips = Enumerable.Range(0, dst.Length).Where(i => hand[i] && dst[i] == glove[0]).ToList();
+        if (tips.Count == 0) return;
+        int col = tips.Max(i => i % W), step = 0;
+        foreach (int i in tips.Where(i => i % W == col)) dst[i] = Argb.Shade(glove[0], GloveShade * ++step);
+    }
+
+    private static int Neighbours(uint[] cell, int i)
+    {
+        int x = i % W, y = i / W, n = 0;
+        if (x > 0 && cell[i - 1] != 0) n++;
+        if (x < W - 1 && cell[i + 1] != 0) n++;
+        if (y > 0 && cell[i - W] != 0) n++;
+        if (y < H - 1 && cell[i + W] != 0) n++;
+        return n;
+    }
+
+    private static bool IsStray(uint[] cell, bool[] sleeve, int i) => cell[i] != 0 && !sleeve[i] && Neighbours(cell, i) <= 1;
+
+    private static bool HasStray(uint[] cell, bool[] sleeve) => Enumerable.Range(0, cell.Length).Any(i => IsStray(cell, sleeve, i));
+
+    private uint[] RotateArm(uint[] master, Cell c)
     {
         var dst = new uint[W * H];
         var pose = Pose(c);
@@ -197,24 +344,5 @@ public sealed class Poser
             for (int x = 0; x < W; x++)
                 m[y * W + x] = textures.Any(t => Argb.A(t.At(c.Col * W + x, c.Row * H + y)) > 0);
         return m;
-    }
-
-    private static (int Top, int Bottom) Extent(bool[] mask)
-    {
-        int first = Array.IndexOf(mask, true), last = Array.LastIndexOf(mask, true);
-        return (first / W, last / W);
-    }
-
-    private static List<(int A, int B)> Runs(bool[] mask, int y)
-    {
-        var runs = new List<(int, int)>();
-        for (int x = 0; x < W; x++)
-        {
-            if (!mask[y * W + x]) continue;
-            int a = x;
-            while (x + 1 < W && mask[y * W + x + 1]) x++;
-            runs.Add((a, x));
-        }
-        return runs;
     }
 }

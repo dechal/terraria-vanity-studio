@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -36,6 +37,19 @@ public sealed class VanitySet : INotifyPropertyChanged
     public bool HideTopSkin { get; set; }
     public bool HideLegSkin { get; set; }
     public LegStyle LegStyle { get; set; } = LegStyle.Pants;
+    public bool? LegAuto { get; set; }
+
+    [JsonIgnore]
+    public LegStyle LegChoice
+    {
+        get => LegAuto == false ? LegStyle : LegStyle.Auto;
+        set
+        {
+            LegAuto = value == LegStyle.Auto;
+            if (value != LegStyle.Auto) LegStyle = value;
+        }
+    }
+
     public string Ingredient { get; set; } = "Silk";
     public int IngredientCount { get; set; } = 10;
     public string Station { get; set; } = "Loom";
@@ -68,12 +82,17 @@ public sealed class VanityProject
     public string? IconPng { get; set; }
     public List<VanitySet> Sets { get; set; } = [];
 
-    public string ToJson() => JsonSerializer.Serialize(this, Json);
+    public string ToJson()
+    {
+        foreach (var set in Sets) set.LegAuto ??= true;
+        return JsonSerializer.Serialize(this, Json);
+    }
 
     public static VanityProject FromJson(string json)
     {
         var project = JsonSerializer.Deserialize<VanityProject>(json, Json) ?? throw new InvalidDataException("empty project");
         if (project.Sets.Count == 0) throw new InvalidDataException("project has no vanity set");
+        foreach (var set in project.Sets) set.LegAuto ??= set.LegStyle == LegStyle.Pants;
         return project;
     }
 
@@ -89,7 +108,7 @@ public sealed class VanityProject
 
 public sealed class SheetConverter : JsonConverter<Sheet>
 {
-    private sealed record Data(Layer Layer, string Pixels, int[] Custom);
+    private sealed record Data(Layer Layer, string Pixels, int[] Custom, string? Own = null);
 
     public override Sheet Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
@@ -98,15 +117,24 @@ public sealed class SheetConverter : JsonConverter<Sheet>
         var bytes = Convert.FromBase64String(d.Pixels);
         if (bytes.Length != sheet.Pixels.Length * 4) throw new JsonException("sheet has the wrong size");
         MemoryMarshal.Cast<byte, uint>(bytes).CopyTo(sheet.Pixels);
-        foreach (int i in d.Custom)
-            if (i >= 0 && i < sheet.Custom.Length) sheet.Custom[i] = true;
+        if (d.Own is not null)
+        {
+            var bits = new BitArray(Convert.FromBase64String(d.Own));
+            if (bits.Length < sheet.Own.Length) throw new JsonException("sheet has the wrong size");
+            for (int i = 0; i < sheet.Own.Length; i++) sheet.Own[i] = bits[i];
+            return sheet;
+        }
+        foreach (var c in sheet.Cells().Where((_, i) => d.Custom.Contains(i))) sheet.Freeze(c);
         return sheet;
     }
 
     public override void Write(Utf8JsonWriter writer, Sheet value, JsonSerializerOptions options)
     {
         var pixels = Convert.ToBase64String(MemoryMarshal.AsBytes(value.Pixels.AsSpan()));
-        var custom = Enumerable.Range(0, value.Custom.Length).Where(i => value.Custom[i]).ToArray();
-        JsonSerializer.Serialize(writer, new Data(value.Layer, pixels, custom), options);
+        var frames = value.Custom;
+        var custom = Enumerable.Range(0, frames.Length).Where(i => frames[i]).ToArray();
+        var own = new byte[(value.Own.Length + 7) / 8];
+        new BitArray(value.Own).CopyTo(own, 0);
+        JsonSerializer.Serialize(writer, new Data(value.Layer, pixels, custom, Convert.ToBase64String(own)), options);
     }
 }

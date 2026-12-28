@@ -54,7 +54,7 @@ public static class Imaging
         for (int y = 0; y < h / scale; y++)
             for (int x = 0; x < sheet.Width; x++)
                 sheet.Pixels[y * sheet.Width + x] = px[y * scale * w + x * scale];
-        Array.Fill(sheet.Custom, true);
+        Array.Fill(sheet.Own, true);
     }
 
     public static (uint[] Px, int W, int H) Icon(VanitySet set, Layer layer)
