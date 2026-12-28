@@ -1,0 +1,315 @@
+<Window x:Class="VanityStudio.UI.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:VanityStudio.UI"
+        Title="Terraria Vanity Studio" Width="1380" Height="900" MinWidth="1080" MinHeight="700"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Ink}"
+        FontFamily="Leelawadee UI, Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" Padding="12,9,7,4">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="FileButton" Style="{StaticResource Icon}" Content="&#xE700;" Click="OnMenu" ToolTip="ไฟล์และการ export" AutomationProperties.Name="เมนูไฟล์">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="โปรเจกต์ใหม่" InputGestureText="Ctrl+N" Click="OnNew" />
+                <MenuItem Header="เปิด" InputGestureText="Ctrl+O" Click="OnOpen" />
+                <MenuItem Header="เปิดจาก Google Drive" Click="OnOpenFromDrive" />
+                <MenuItem Header="บันทึก" InputGestureText="Ctrl+S" Click="OnSave" />
+                <MenuItem Header="นำเข้า PNG ลงชิ้นที่วาดอยู่" Click="OnImportPng" />
+                <MenuItem Header="Export GIF / ภาพท่า" Click="OnExportActions" />
+                <MenuItem Header="ตั้งค่า" Click="OnSettings" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+          <Button Content="บันทึก" Click="OnSave" ToolTip="Ctrl+S" />
+          <Button x:Name="UndoButton" Style="{StaticResource Icon}" Content="&#xE7A7;" Click="OnUndo" ToolTip="ย้อน (Ctrl+Z)" AutomationProperties.Name="ย้อน" />
+          <Button x:Name="RedoButton" Style="{StaticResource Icon}" Content="&#xE7A6;" Click="OnRedo" ToolTip="ทำซ้ำ (Ctrl+Y)" AutomationProperties.Name="ทำซ้ำ" Margin="0,0,14,5" />
+          <TextBlock Text="ชุด" VerticalAlignment="Center" Margin="0,0,8,5" Foreground="{StaticResource Muted}" />
+          <ComboBox x:Name="SetBox" Width="150" Margin="0,0,5,5" DisplayMemberPath="Name" SelectionChanged="OnSetChanged" ToolTip="ชุด vanity ในโปรเจกต์นี้" />
+          <Button Style="{StaticResource Icon}" Content="&#xE712;" Click="OnMenu" ToolTip="จัดการชุด" AutomationProperties.Name="จัดการชุด">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="เพิ่มชุด" Click="OnAddSet" />
+                <MenuItem Header="ลบชุดนี้" Click="OnRemoveSet" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+        </StackPanel>
+        <StackPanel x:Name="PageTabs" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="12,0" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Style="{StaticResource Icon}" Content="&#xE713;" Click="OnSettings" ToolTip="ตั้งค่า" AutomationProperties.Name="ตั้งค่า" />
+          <Button x:Name="InstallButton" Style="{StaticResource Primary}" Content="ติดตั้งในเกม" Click="OnInstall" ToolTip="Build แล้วใส่ในโฟลเดอร์ Mods ให้เลย" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border x:Name="LogPanel" DockPanel.Dock="Bottom" Background="{StaticResource Field}" Height="150" Visibility="Collapsed">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="6" Content="ปิด" Click="OnCloseLog" />
+        <TextBox x:Name="LogBox" IsReadOnly="True" BorderThickness="0" FontFamily="Consolas, Leelawadee UI" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" Padding="12,8" />
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" Padding="14,7">
+      <DockPanel>
+        <TextBlock x:Name="DriveStatus" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Foreground="{StaticResource Muted}" />
+        <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <DockPanel x:Name="SidePanel" DockPanel.Dock="Right" Width="322" Background="{StaticResource Panel}" Margin="0,1,0,1">
+      <DockPanel DockPanel.Dock="Top" Margin="14,12,14,6">
+        <Border DockPanel.Dock="Left" Background="#7FB2E5" CornerRadius="8" Width="150" Height="196">
+          <Image x:Name="Preview" Width="120" Height="168" RenderOptions.BitmapScalingMode="NearestNeighbor" RenderTransformOrigin="0.5,0.5">
+            <Image.RenderTransform><ScaleTransform x:Name="PreviewFlip" /></Image.RenderTransform>
+          </Image>
+        </Border>
+        <StackPanel Margin="12,0,0,0">
+          <TextBlock Style="{StaticResource Label}" Margin="0,0,0,5" Text="ตัวอย่างในเกม" />
+          <WrapPanel x:Name="PosePanel" />
+          <Button Content="หันอีกด้าน" Click="OnFlip" />
+          <ToggleButton x:Name="LookButton" Style="{StaticResource Pick}" Content="ปรับตัวละคร" />
+          <Button Content="Export GIF" Click="OnExportActions" ToolTip="บันทึกท่าทางเป็น GIF เคลื่อนไหวหรือภาพ PNG" />
+        </StackPanel>
+      </DockPanel>
+      <Popup x:Name="LookPopup" DockPanel.Dock="Top" PlacementTarget="{Binding ElementName=LookButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+        <Border Style="{StaticResource Float}" Width="250">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="เพศ" />
+            <StackPanel x:Name="GenderPanel" Orientation="Horizontal" />
+            <TextBlock Style="{StaticResource Label}" Text="ทรงผม" />
+            <StackPanel Orientation="Horizontal">
+              <Button Style="{StaticResource Icon}" Content="&#xE76B;" Click="OnPrevHair" ToolTip="ทรงผมก่อนหน้า" AutomationProperties.Name="ทรงผมก่อนหน้า" />
+              <TextBlock x:Name="HairLabel" VerticalAlignment="Center" TextAlignment="Center" Width="90" Margin="0,0,5,5" />
+              <Button Style="{StaticResource Icon}" Content="&#xE76C;" Click="OnNextHair" ToolTip="ทรงผมถัดไป" AutomationProperties.Name="ทรงผมถัดไป" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="ใช้สีปัจจุบันกับ" />
+            <WrapPanel>
+              <Button Content="ผม" Click="OnHairColor" />
+              <Button Content="ผิว" Click="OnSkinColor" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </Popup>
+      <ScrollViewer x:Name="ColorArea" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="14,0,8,14">
+          <TextBlock Style="{StaticResource Head}" Margin="0,6,0,6" Text="สี" />
+          <ui:ColorPicker x:Name="Picker" Height="132" />
+          <DockPanel Margin="0,8,0,0">
+            <Border x:Name="CurrentColor" Width="44" CornerRadius="6" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,0,6,0" />
+            <Button x:Name="SaveColorButton" DockPanel.Dock="Right" Content="บันทึกสี" Click="OnSaveColor" ToolTip="เลือกชุดใหญ่และกลุ่มย่อยที่จะเก็บสีนี้" Margin="6,0,0,0" />
+            <TextBox x:Name="HexBox" FontFamily="Consolas, Leelawadee UI" KeyDown="OnHexKey" LostFocus="OnHexCommit" ToolTip="พิมพ์หรือวางโค้ดสี" />
+          </DockPanel>
+          <TextBlock x:Name="ColorPlace" Style="{StaticResource Label}" Margin="0,5,0,0" />
+          <DockPanel Margin="0,8,0,4">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Row}" Content="เก็บเข้าคลัง" Foreground="{StaticResource Accent}" Click="OnSavePiece" ToolTip="เลือกสีจากชิ้นนี้ไปเก็บในคลังสี" />
+            <TextBlock Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" Text="สีที่ใช้ในชิ้นนี้" ToolTip="คลิกซ้ายเพื่อหยิบ คลิกขวาเพื่อเปลี่ยนเป็นสีปัจจุบันทั้งชิ้น" />
+          </DockPanel>
+          <WrapPanel x:Name="UsedColors" />
+          <TextBlock Style="{StaticResource Label}" Margin="0,0,0,8" FontSize="12" Text="คลิกขวาที่สีเพื่อเปลี่ยนเป็นสีปัจจุบันทั้งชิ้น" />
+          <ui:LibraryView x:Name="Library" />
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <Grid>
+      <DockPanel x:Name="DrawPage">
+        <Border DockPanel.Dock="Left" Width="78">
+          <StackPanel Margin="10,12,10,0">
+            <StackPanel x:Name="ToolPanel" />
+            <TextBlock Style="{StaticResource Label}" FontSize="12" HorizontalAlignment="Center" Text="ขนาดแปรง" />
+            <UniformGrid x:Name="SizePanel" Columns="1" />
+          </StackPanel>
+        </Border>
+        <DockPanel Margin="4,12,14,8">
+          <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+            <StackPanel x:Name="LayerPanel" Orientation="Horizontal" />
+            <ToggleButton x:Name="ViewButton" DockPanel.Dock="Right" Style="{StaticResource Pick}" Content="มุมมอง" Margin="0,0,0,5" />
+            <ToggleButton x:Name="TemplateButton" DockPanel.Dock="Right" Style="{StaticResource Pick}" Content="เทมเพลต" />
+            <Popup x:Name="ViewPopup" PlacementTarget="{Binding ElementName=ViewButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+              <Border Style="{StaticResource Float}">
+                <StackPanel>
+                  <CheckBox x:Name="BodyCheck" Content="ตัวละครจาง ๆ" IsChecked="True" Click="OnViewOption" />
+                  <CheckBox x:Name="GridCheck" Content="เส้นตาราง" IsChecked="True" Click="OnViewOption" />
+                </StackPanel>
+              </Border>
+            </Popup>
+            <Popup x:Name="TemplatePopup" PlacementTarget="{Binding ElementName=TemplateButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+              <Border Style="{StaticResource Float}" Width="300">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Label}" Text="สีของเทมเพลต: คลิกช่องเพื่อใส่สีปัจจุบัน" />
+                  <StackPanel x:Name="TemplateColors" Orientation="Horizontal" />
+                  <TextBlock Style="{StaticResource Label}" Text="เลือกแบบ (แทนภาพเดิมในชิ้นนี้ กดย้อนได้)" />
+                  <WrapPanel x:Name="TemplatePanel" />
+                  <TextBlock Style="{StaticResource Label}" Text="มีไฟล์อยู่แล้ว" />
+                  <Button Content="นำเข้า PNG" Click="OnImportPng" HorizontalAlignment="Left" />
+                </StackPanel>
+              </Border>
+            </Popup>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom">
+            <DockPanel DockPanel.Dock="Top" Margin="0,8,0,4">
+              <Button x:Name="AutoButton" DockPanel.Dock="Right" Content="คืนเฟรมนี้เป็นอัตโนมัติ" Click="OnResetCell" Margin="8,0,0,0" />
+              <TextBlock x:Name="CellInfo" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+            </DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,2,0,0">
+              <StackPanel x:Name="PartRow" Orientation="Horizontal" Margin="0,0,16,0">
+                <TextBlock Text="ส่วน" VerticalAlignment="Center" Margin="0,0,8,5" Foreground="{StaticResource Muted}" />
+                <StackPanel x:Name="PartPanel" Orientation="Horizontal" />
+              </StackPanel>
+              <StackPanel x:Name="FrameRow" Orientation="Horizontal">
+                <TextBlock Text="ท่า" VerticalAlignment="Center" Margin="0,0,8,5" Foreground="{StaticResource Muted}" />
+                <StackPanel x:Name="FramePanel" Orientation="Horizontal" />
+              </StackPanel>
+            </WrapPanel>
+            <ScrollViewer x:Name="CellScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="OnCellWheel">
+              <StackPanel x:Name="CellPanel" Orientation="Horizontal" MinHeight="94" />
+            </ScrollViewer>
+          </DockPanel>
+          <Border x:Name="SelectPanel" DockPanel.Dock="Left" Style="{StaticResource Card}" Width="196" Padding="10,8,5,6" VerticalAlignment="Top" Visibility="Collapsed">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+              <StackPanel>
+                <TextBlock x:Name="SelectHint" Style="{StaticResource Label}" Margin="0,0,5,8" />
+                <UniformGrid x:Name="SelectButtons" Columns="2" />
+                <TextBlock x:Name="SelectColorsHead" Style="{StaticResource Label}" Margin="0,4,0,5" Text="สีในส่วนที่เลือก" ToolTip="คลิกซ้ายเพื่อหยิบ คลิกขวาเพื่อเปลี่ยนเป็นสีปัจจุบันเฉพาะส่วนที่เลือก" />
+                <WrapPanel x:Name="SelectColors" />
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+          <ui:PixelCanvas x:Name="Canvas" Focusable="True" FocusVisualStyle="{x:Null}" />
+        </DockPanel>
+      </DockPanel>
+
+      <ScrollViewer x:Name="ItemPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <WrapPanel x:Name="ItemPanel" Margin="16,16,4,4">
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <DockPanel>
+                <Image x:Name="HeadThumb" DockPanel.Dock="Right" Width="40" Height="56" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardHead}" Text="ส่วนหัว" />
+                  <CheckBox Content="รวมชิ้นนี้ใน mod" IsChecked="{Binding HeadOn}" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Label}" Text="ชื่อไอเทมในเกม" />
+              <TextBox x:Name="HeadNameBox" Text="{Binding HeadName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="คำอธิบายไอเทม" />
+              <TextBox Text="{Binding HeadTooltip, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="52" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource Label}" Text="ผมและหน้าเมื่อสวม" />
+              <ComboBox x:Name="HairBox" SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding Hair}" SelectionChanged="OnOption" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <DockPanel>
+                <Image x:Name="BodyThumb" DockPanel.Dock="Right" Width="40" Height="56" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardHead}" Text="ลำตัว" />
+                  <CheckBox Content="รวมชิ้นนี้ใน mod" IsChecked="{Binding BodyOn}" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Label}" Text="ชื่อไอเทมในเกม" />
+              <TextBox x:Name="BodyNameBox" Text="{Binding BodyName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="คำอธิบายไอเทม" />
+              <TextBox Text="{Binding BodyTooltip, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="52" TextWrapping="Wrap" />
+              <CheckBox Content="แสดงมือของตัวละคร" IsChecked="{Binding ShowHands}" Click="OnOption" Margin="0,10,0,4" />
+              <CheckBox Content="ซ่อนผิวลำตัวและแขนทั้งหมด" IsChecked="{Binding HideTopSkin}" Click="OnOption" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <DockPanel>
+                <Image x:Name="LegsThumb" DockPanel.Dock="Right" Width="40" Height="56" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardHead}" Text="กางเกง" />
+                  <CheckBox Content="รวมชิ้นนี้ใน mod" IsChecked="{Binding LegsOn}" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Label}" Text="ชื่อไอเทมในเกม" />
+              <TextBox x:Name="LegsNameBox" Text="{Binding LegsName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="คำอธิบายไอเทม" />
+              <TextBox Text="{Binding LegsTooltip, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="52" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource Label}" Text="การขยับตอนเดิน" />
+              <ComboBox x:Name="LegBox" SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding LegStyle}" SelectionChanged="OnOption" />
+              <CheckBox Content="ซ่อนผิวขา" IsChecked="{Binding HideLegSkin}" Click="OnOption" Margin="0,10,0,4" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardHead}" Text="ทั้งชุด" />
+              <TextBlock Style="{StaticResource Label}" Text="ชื่อชุดในโค้ด (อังกฤษ ขึ้นต้นตัวใหญ่)" />
+              <TextBox x:Name="SetName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="วัตถุดิบ × จำนวน" />
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="64" /></Grid.ColumnDefinitions>
+                <ComboBox x:Name="IngredientBox" SelectedItem="{Binding Ingredient}" Margin="0,0,6,0" />
+                <TextBox Grid.Column="1" Text="{Binding IngredientCount, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+              <TextBlock Style="{StaticResource Label}" Text="โต๊ะคราฟต์" />
+              <ComboBox x:Name="StationBox" SelectedItem="{Binding Station}" />
+              <TextBlock Style="{StaticResource Label}" Text="ความหายาก (สีชื่อไอเทม)" />
+              <ComboBox x:Name="RarityBox" SelectedItem="{Binding Rarity}" />
+            </StackPanel>
+          </Border>
+        </WrapPanel>
+      </ScrollViewer>
+
+      <ScrollViewer x:Name="PublishPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <WrapPanel x:Name="ModPanel" Margin="16,16,4,4">
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardHead}" Text="ข้อมูล mod" />
+              <TextBlock Style="{StaticResource Label}" Text="ชื่อที่แสดงในเกม" />
+              <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="ชื่อ mod ในโค้ด (อังกฤษ ขึ้นต้นตัวใหญ่)" />
+              <TextBox Text="{Binding ModName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="ผู้สร้าง" />
+              <TextBox x:Name="AuthorBox" Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" TextChanged="OnAuthorText" />
+              <TextBlock x:Name="AuthorNote" Style="{StaticResource Label}" />
+              <Button x:Name="AuthorDefault" Content="ใช้ชื่อนี้เป็นค่าเริ่มต้นทุกโปรเจกต์" Click="OnAuthorDefault" HorizontalAlignment="Left" />
+              <TextBlock Style="{StaticResource Label}" Text="เวอร์ชัน" />
+              <TextBox Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="คำอธิบาย mod" />
+              <TextBox x:Name="ModText" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="92" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="OnModText" />
+              <TextBlock x:Name="ModTextNote" Style="{StaticResource Label}" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardHead}" Text="Thumbnail" />
+              <Border Width="164" Height="164" CornerRadius="8" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" HorizontalAlignment="Left">
+                <Image x:Name="IconView" Width="160" Height="160" RenderOptions.BitmapScalingMode="HighQuality" />
+              </Border>
+              <TextBlock Style="{StaticResource Label}" Text="ใช้ทั้งในเกมและใน Steam Workshop" Margin="0,8,0,6" />
+              <WrapPanel>
+                <Button Content="เลือกรูป" Click="OnIconFile" ToolTip="PNG หรือ JPG รูปสี่เหลี่ยมจัตุรัสจะเต็มกรอบพอดี" />
+                <Button Content="ภาพตัวละคร" Click="OnIconCharacter" ToolTip="ถ่ายตัวละครท่ายืนจากตัวอย่างในเกม" />
+                <Button Content="ไอคอนชุด" Click="OnIconAuto" ToolTip="โปรแกรมสร้างจากชุดแรกให้เอง และเปลี่ยนตามงานที่วาด" />
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Head}" Text="ลง Steam Workshop" />
+              <TextBlock Style="{StaticResource Label}" Text="1. กด ติดตั้งในเกม" />
+              <TextBlock Style="{StaticResource Label}" Text="2. เปิด tModLoader แล้วไปที่ Workshop > Develop Mods" />
+              <TextBlock Style="{StaticResource Label}" Text="3. กด Publish ที่ mod นี้" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Width="320" Margin="0,0,12,12">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardHead}" Text="Export" />
+              <Button x:Name="BuildButton" Content="Export .tmod" Click="OnExportTmod" HorizontalContentAlignment="Left" Margin="0" />
+              <TextBlock Style="{StaticResource Label}" Margin="0,3,0,12" Text="ไฟล์ mod ที่ build แล้ว ส่งให้เพื่อนได้เลย" />
+              <Button Content="Export GIF / ภาพท่า" Click="OnExportActions" HorizontalContentAlignment="Left" Margin="0" />
+              <TextBlock Style="{StaticResource Label}" Margin="0,3,0,12" Text="ท่ายืน เดิน กระโดด ฟัน เป็นภาพเคลื่อนไหวหรือภาพนิ่ง" />
+              <Button Content="Export PNG" Click="OnExportPng" HorizontalContentAlignment="Left" Margin="0" />
+              <TextBlock Style="{StaticResource Label}" Margin="0,3,0,12" Text="sprite sheet ขนาดจริงของชุดที่เลือก" />
+              <Button Content="Export ซอร์ส" Click="OnExportSource" HorizontalContentAlignment="Left" Margin="0" />
+              <TextBlock Style="{StaticResource Label}" Margin="0,3,0,0" Text="โฟลเดอร์ C# และ sprite ไปแก้ต่อเองได้" />
+            </StackPanel>
+          </Border>
+        </WrapPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</Window>

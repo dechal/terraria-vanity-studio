@@ -1,0 +1,91 @@
+<Window x:Class="VanityStudio.UI.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ตั้งค่า" Width="560" Height="720" MinHeight="420" ResizeMode="CanResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource Bg}" Foreground="{StaticResource Ink}"
+        FontFamily="Leelawadee UI, Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" Padding="18,12,18,7">
+      <DockPanel LastChildFill="False">
+        <TextBlock x:Name="Problem" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,0,5" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="บันทึก" IsDefault="True" Click="OnOk" Margin="0,0,0,5" />
+        <Button DockPanel.Dock="Right" Content="ยกเลิก" IsCancel="True" />
+      </DockPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="Body" Margin="18,14,12,14">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardHead}" Text="ผู้สร้าง" />
+            <TextBox x:Name="AuthorBox" />
+            <TextBlock Style="{StaticResource Label}" Text="ใช้กับทุกโปรเจกต์ที่เว้นช่องผู้สร้างว่างไว้ ถ้ากรอกในโปรเจกต์จะใช้ชื่อนั้นแทน" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardHead}" Text="สีพื้นหลังของพื้นที่วาด" />
+            <StackPanel x:Name="CanvasPanel" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardHead}" Text="โฟลเดอร์และการบันทึก" />
+            <TextBlock Style="{StaticResource Label}" Text="โปรเจกต์" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="เลือก" Tag="ProjectBox" Click="OnBrowse" Margin="6,0,0,0" />
+              <TextBox x:Name="ProjectBox" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="ไฟล์ที่ export (เว้นว่างได้)" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="เลือก" Tag="ExportBox" Click="OnBrowse" Margin="6,0,0,0" />
+              <TextBox x:Name="ExportBox" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="บันทึกอัตโนมัติ" />
+            <WrapPanel x:Name="AutosavePanel" />
+            <TextBlock Style="{StaticResource Label}" Margin="0,0,0,0" Text="บันทึกทับไฟล์โปรเจกต์ที่เปิดอยู่ งานที่ยังไม่มีชื่อไฟล์จะเก็บสำรองไว้ให้กู้คืนตอนเปิดโปรแกรมครั้งหน้า" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardHead}" Text="ค่าเริ่มต้นของ Export GIF / ภาพท่า" />
+            <WrapPanel>
+              <CheckBox x:Name="GifEach" Content="GIF แยกทีละท่า" Margin="0,4,18,4" />
+              <CheckBox x:Name="GifAll" Content="GIF รวมทุกท่า" Margin="0,4,18,4" />
+              <CheckBox x:Name="PngEach" Content="PNG แยกทีละท่า" Margin="0,4,18,4" />
+              <CheckBox x:Name="PngAll" Content="PNG รวมทุกท่า" Margin="0,4,18,4" />
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Label}" Text="ขนาดต่อเฟรม" />
+            <WrapPanel x:Name="ScalePanel" />
+            <CheckBox x:Name="HideLegSkin" Content="ซ่อนผิวขาที่โผล่ใต้ชุด" />
+            <TextBlock Style="{StaticResource Label}" Text="เว้นขอบรอบภาพ (px)" />
+            <TextBox x:Name="GapBox" Width="64" MaxLength="3" HorizontalAlignment="Left" ToolTip="ระยะเว้นแต่ละด้าน 0 ถึง 256 px" AutomationProperties.Name="เว้นขอบรอบภาพ" />
+            <TextBlock Style="{StaticResource Label}" Text="พื้นหลัง" />
+            <StackPanel x:Name="BackgroundPanel" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardHead}" Text="Google Drive" />
+            <CheckBox x:Name="DriveCheck" Content="Sync Google Drive" />
+            <TextBlock Style="{StaticResource Label}" Text="เก็บสำเนาโปรเจกต์ คลังสี ตัวละคร และภาพที่ export ไว้ใน My Drive\Terraria Vanity Studio" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardHead}" Text="ที่ตั้งเกม" />
+            <TextBlock Style="{StaticResource Label}" Text="Terraria" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="เลือก" Tag="TerrariaBox" Click="OnBrowse" Margin="6,0,0,0" />
+              <TextBox x:Name="TerrariaBox" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="tModLoader" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="เลือก" Tag="TModLoaderBox" Click="OnBrowse" Margin="6,0,0,0" />
+              <TextBox x:Name="TModLoaderBox" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="ถ้าเปลี่ยน จะมีผลหลังเปิดโปรแกรมใหม่" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>
