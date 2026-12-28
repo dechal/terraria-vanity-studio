@@ -133,6 +133,7 @@
               <Border Style="{StaticResource Float}">
                 <StackPanel>
                   <CheckBox x:Name="BodyCheck" Content="ตัวละครจาง ๆ" IsChecked="True" Click="OnViewOption" />
+                  <CheckBox x:Name="SkinCheck" Content="ผิวที่ตั้งซ่อนไว้" IsChecked="True" Click="OnViewOption" Margin="22,4,0,4" IsEnabled="{Binding IsChecked, ElementName=BodyCheck}" ToolTip="ให้ยังเห็นผิวจาง ๆ เป็นแบบตอนวาด แม้ไอเทมจะตั้งให้ซ่อนไว้ ไม่มีผลกับตัวอย่างในเกม" />
                   <CheckBox x:Name="GridCheck" Content="เส้นตาราง" IsChecked="True" Click="OnViewOption" />
                 </StackPanel>
               </Border>

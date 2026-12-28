@@ -15,6 +15,7 @@ public sealed class AppSettings
     public uint Canvas { get; set; } = DefaultCanvas;
     public bool Grid { get; set; } = true;
     public bool Ghost { get; set; } = true;
+    public bool GhostHiddenSkin { get; set; } = true;
     public bool GifEach { get; set; } = true;
     public bool GifAll { get; set; } = true;
     public bool PngEach { get; set; }

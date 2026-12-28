@@ -115,7 +115,7 @@ public partial class MainWindow : Window
         Library.Hovered += FocusColor;
         Library.Told += Say;
         Library.Changed += SaveLibrary;
-        (GridCheck.IsChecked, BodyCheck.IsChecked) = (settings.Grid, settings.Ghost);
+        (GridCheck.IsChecked, BodyCheck.IsChecked, SkinCheck.IsChecked) = (settings.Grid, settings.Ghost, settings.GhostHiddenSkin);
         Canvas.ShowGrid = settings.Grid;
         autosave.Tick += (_, _) => Autosave();
         UseSettings();
@@ -445,7 +445,7 @@ public partial class MainWindow : Window
             int frame = layer == Layer.Body ? BodyFrames.FrameShowing(cell) : cell.Row;
             bool male = look.Male;
             if (layer == Layer.Body && cell.Col < 2) look.Male = cell.Row < 2;
-            under = renderer.Render(Current, look, frame, frame is >= 1 and <= 4 && layer != Layer.Legs ? 0 : frame);
+            under = renderer.Render(Current, look, frame, frame is >= 1 and <= 4 && layer != Layer.Legs ? 0 : frame, allSkin: settings.GhostHiddenSkin);
             look.Male = male;
             if (layer == Layer.Body && BodyFrames.Bob(frame) != 0)
                 under = [.. new uint[Sheet.CellW], .. under[..^Sheet.CellW]];
@@ -990,7 +990,7 @@ public partial class MainWindow : Window
 
     private void OnViewOption(object sender, RoutedEventArgs e)
     {
-        (settings.Grid, settings.Ghost) = (GridCheck.IsChecked == true, BodyCheck.IsChecked == true);
+        (settings.Grid, settings.Ghost, settings.GhostHiddenSkin) = (GridCheck.IsChecked == true, BodyCheck.IsChecked == true, SkinCheck.IsChecked == true);
         Canvas.ShowGrid = settings.Grid;
         Guarded(() => settings.Save(SettingsPath));
         RefreshCanvas();
